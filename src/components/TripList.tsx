@@ -2,11 +2,10 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { themeFor, themeVars } from '@/lib/airlines';
-import { airportCity } from '@/lib/airports';
-import { dash, destLabel, dotDate, stopDates, stopNights, tripLength } from '@/lib/format';
-import type { Flight, Trip } from '@/lib/types';
-import { CloseIcon, EditIcon, FlipIcon, PlaneIcon } from './Icons';
+import { themeFor } from '@/lib/airlines';
+import type { Trip } from '@/lib/types';
+import { CloseIcon } from './Icons';
+import TripPass from './TripPass';
 
 type Props = {
   trips: Trip[];
@@ -64,8 +63,9 @@ export default function TripList({ trips, initialOpen, totals, airlines, countri
           </div>
         )}
         {numbered.map(({ t, n }) => (
-          <TripCard
+          <TripPass
             key={t.id}
+            mode="owner"
             trip={t}
             n={n}
             open={openId === t.id}
@@ -116,88 +116,5 @@ export default function TripList({ trips, initialOpen, totals, airlines, countri
         </div>
       )}
     </>
-  );
-}
-
-function TripCard({ trip: t, n, open, flipped, onToggle, onFlip }: { trip: Trip; n: number; open: boolean; flipped: boolean; onToggle: () => void; onFlip: () => void }) {
-  const out = t.flights.find((f) => f.direction === 'outbound') ?? t.flights[0];
-  const ret = t.flights.find((f) => f.direction === 'return');
-  const legs = [out, ret].filter(Boolean) as Flight[];
-  const bodyId = `trip-body-${t.id}`;
-  const retNote = ret && out && ret.from !== out.to ? `오는 편 ${ret.from} 출발` : '';
-
-  return (
-    <article id={`trip-${t.id}`} className="pass" style={themeVars(t.airline.code)}>
-      <button type="button" className="pass-head" aria-expanded={open} aria-controls={bodyId} onClick={onToggle}>
-        <span className="badge">{t.airline.code}</span>
-        <span className="pass-title">
-          <b>{destLabel(t)}</b>
-          <span>{t.airline.nameKo} · {t.start_date.slice(0, 4)}</span>
-        </span>
-        <span className="pass-to">{out?.to}</span>
-      </button>
-
-      {open && (
-        <div className="pass-body" id={bodyId}>
-          {!flipped ? (
-            <>
-              {out && (
-                <div className="route">
-                  <div><small>{airportCity(out.from)}</small><strong>{out.from}</strong></div>
-                  <PlaneIcon />
-                  <div><small>{airportCity(out.to)}</small><strong>{out.to}</strong></div>
-                </div>
-              )}
-              {legs.map((l) => (
-                <div className="leg" key={l.direction}>
-                  <div className="leg-head">
-                    <b>{l.direction === 'outbound' ? '가는 편' : '오는 편'} · {dash(l.flightNo)}{l.delayNote ? ' · 지연' : ''}</b>
-                    <span>{dotDate(l.date)} · {l.from} → {l.to}</span>
-                  </div>
-                  <div className="leg-grid">
-                    <span className="k">출발</span><span className="k">도착</span><span className="k">좌석</span><span className="k">등급</span><span className="k">기종</span>
-                    <span className="v">{dash(l.departureTime)}</span><span className="v">{dash(l.arrivalTime)}</span><span className="v">{dash(l.seat)}</span><span className="v">{dash(l.cabinClass)}</span><span className="v">{dash(l.aircraftType)}</span>
-                  </div>
-                </div>
-              ))}
-              {t.stops.length > 0 && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <span className="lbl">여정 · {t.stops.length}개 도시</span>
-                  <ol className="stops">
-                    {t.stops.map((s, i) => (
-                      <li key={i} className={s.dayTrip ? 'daytrip' : undefined}>
-                        <span className="city">{s.city}</span>
-                        <span className="when">{stopDates(s)} · {stopNights(s)}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <span className="lbl">카드 뒷면</span>
-              {legs.map((l) => (
-                <div className="back-item" key={l.direction}>
-                  <span className="lbl">{l.direction === 'outbound' ? '가는 편' : '오는 편'} 출발 터미널</span>
-                  <span className="v">{dash(l.terminal)}</span>
-                </div>
-              ))}
-              <div className="back-item"><span className="lbl">동행자</span><span className="v">{t.companions || '아직 기록 없음'}</span></div>
-              <div className="back-item"><span className="lbl">메모</span><span className="v">{t.memo || '아직 기록 없음'}</span></div>
-            </>
-          )}
-          <div className="perforation" />
-          <div className="pass-foot">
-            <span>{retNote}</span>
-            <span className="code">{n}번째 여행 · {tripLength(t)}</span>
-          </div>
-          <div className="pass-buttons">
-            <button type="button" className="pass-btn" onClick={onFlip}><FlipIcon />{flipped ? '앞면 보기' : '뒷면 보기'}</button>
-            <Link href={`/trips/${t.id}/edit`} className="pass-btn"><EditIcon />고치기</Link>
-          </div>
-        </div>
-      )}
-    </article>
   );
 }

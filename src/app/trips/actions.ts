@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { InputError, normalizeTrip } from '@/lib/normalize';
 import { createClient } from '@/lib/supabase/server';
+import { UUID } from '@/lib/trips';
 
 export type SaveState = { error?: string };
 
@@ -34,4 +35,17 @@ export async function deleteTrip(formData: FormData) {
   if (error) throw new Error(`삭제하지 못했어요: ${error.message}`);
   revalidatePath('/', 'layout');
   redirect('/');
+}
+
+export type ShareResult = { token: string | null; error?: string };
+
+/** 여행의 공유 링크를 켜거나 꺼요. 끄면 예전 링크는 더 이상 열리지 않아요. */
+export async function setTripShare(id: string, on: boolean): Promise<ShareResult> {
+  if (!UUID.test(id)) return { token: null, error: '여행을 찾지 못했어요.' };
+  const supabase = await createClient();
+  const token = on ? crypto.randomUUID() : null;
+  const { data, error } = await supabase.from('trips').update({ share_token: token }).eq('id', id).select('share_token').single();
+  if (error || !data) return { token: null, error: `공유 설정을 바꾸지 못했어요: ${error?.message ?? '알 수 없는 오류'}` };
+  revalidatePath('/', 'layout');
+  return { token: data.share_token as string | null };
 }
