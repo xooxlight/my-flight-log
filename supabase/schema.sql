@@ -61,3 +61,29 @@ create policy "owner can update" on public.trips
 drop policy if exists "owner can delete" on public.trips;
 create policy "owner can delete" on public.trips
   for delete to authenticated using (owner_id = (select auth.uid()));
+
+-- ---------- 티켓 공유 링크 ----------
+-- 공유를 켠 여행에만 추측할 수 없는 토큰이 붙어요. 토큰을 아는 사람은 로그인 없이 그 티켓 하나만 볼 수 있어요.
+alter table public.trips add column if not exists share_token uuid unique;
+
+-- 공유 화면에 보낼 값만 골라 돌려줘요. 동행자, 메모, 원본 메모, 주인 정보는 보내지 않아요.
+-- trip_number 는 주인의 몇 번째 여행인지예요 (출발일 순서).
+create or replace function public.get_shared_trip(token uuid)
+returns table (
+  start_date date,
+  end_date date,
+  airline jsonb,
+  destinations jsonb,
+  flights jsonb,
+  stops jsonb,
+  trip_number bigint
+)
+language sql stable security definer set search_path = '' as $$
+  select t.start_date, t.end_date, t.airline, t.destinations, t.flights, t.stops,
+    (select count(*) from public.trips o where o.owner_id = t.owner_id and o.start_date <= t.start_date)
+  from public.trips t
+  where token is not null and t.share_token = token;
+$$;
+
+revoke all on function public.get_shared_trip(uuid) from public;
+grant execute on function public.get_shared_trip(uuid) to anon, authenticated;
