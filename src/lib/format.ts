@@ -38,7 +38,7 @@ export const stopDates = (s: Stop) =>
 export const stopNights = (s: Stop) => (s.dayTrip || s.nights === 0 ? '당일치기' : `${s.nights}박`);
 
 /** 나라 · 도시 집계: 여정이 있으면 여정 도시, 없으면 여행지 도시 */
-export function collectPlaces(trips: Trip[]) {
+export function collectPlaces(trips: Pick<Trip, 'destinations' | 'stops'>[]) {
   const countryTrips = new Map<string, number>();
   const citiesByCountry = new Map<string, Set<string>>();
   const codeToCountry = new Map<string, string>();

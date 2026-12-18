@@ -44,7 +44,8 @@ export type Trip = {
 };
 
 /** 공유 화면에 보내는 여행 (동행자와 메모는 빠져요) */
-export type SharedTrip = Omit<Trip, 'companions' | 'memo' | 'share_token'> & { trip_number: number };
+export type PublicTrip = Omit<Trip, 'companions' | 'memo' | 'share_token'>;
+export type SharedTrip = PublicTrip & { trip_number: number };
 
 /** 폼에서 서버로 보내는 모양 (id 없으면 새 여행) */
 export type TripInput = Omit<Trip, 'id' | 'share_token'> & { id?: string };

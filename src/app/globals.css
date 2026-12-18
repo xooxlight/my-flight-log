@@ -155,3 +155,7 @@ button.stat[aria-expanded='true'] { background: var(--ink); color: #fff; }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
+
+/* ---------- 전체 기록 공유 창 ---------- */
+.round.on { box-shadow: inset 0 0 0 2px var(--ink); }
+.site-share { --label: var(--muted); --dash: var(--line); }
