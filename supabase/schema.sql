@@ -38,6 +38,9 @@ create trigger trips_touch_updated_at
   before update on public.trips
   for each row execute function public.touch_updated_at();
 
+-- 로그인한 사용자에게 표 권한을 줘요 (새 Supabase 프로젝트는 자동으로 주지 않아요). 실제로 볼 수 있는 행은 아래 정책이 정해요.
+grant select, insert, update, delete on public.trips to authenticated;
+
 -- 행 수준 보안: 로그인한 주인만 자기 여행을 보고 고칠 수 있어요.
 alter table public.trips enable row level security;
 
