@@ -3,12 +3,14 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { themeFor } from '@/lib/airlines';
-import type { Trip } from '@/lib/types';
+import type { PublicTrip, Trip } from '@/lib/types';
 import { CloseIcon } from './Icons';
 import TripPass from './TripPass';
 
 type Props = {
-  trips: Trip[];
+  /** owner: 내 화면 (고치기·공유), shared: 공유 링크로 연 읽기 전용 화면 */
+  mode: 'owner' | 'shared';
+  trips: PublicTrip[];
   initialOpen: string | null;
   totals: { trips: number; flights: number };
   airlines: { code: string; name: string; trips: number; flights: number }[];
@@ -19,7 +21,7 @@ type Props = {
 
 type Panel = 'airlines' | 'countries' | 'cities' | null;
 
-export default function TripList({ trips, initialOpen, totals, airlines, countries, groups, cityCount }: Props) {
+export default function TripList({ mode, trips, initialOpen, totals, airlines, countries, groups, cityCount }: Props) {
   const [openId, setOpenId] = useState<string | null>(initialOpen);
   const [flipped, setFlipped] = useState<string | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
@@ -56,24 +58,27 @@ export default function TripList({ trips, initialOpen, totals, airlines, countri
       </div>
 
       <div className="content">
-        {trips.length === 0 && (
+        {trips.length === 0 && mode === 'shared' && (
+          <div className="empty"><p style={{ margin: 0 }}>아직 기록한 여행이 없어요.</p></div>
+        )}
+        {trips.length === 0 && mode === 'owner' && (
           <div className="empty">
             <p style={{ margin: 0 }}>첫 여행을 추가해 보세요.</p>
             <Link href="/trips/new" className="primary" style={{ maxWidth: 220 }}>새 여행 추가</Link>
           </div>
         )}
-        {numbered.map(({ t, n }) => (
-          <TripPass
-            key={t.id}
-            mode="owner"
-            trip={t}
-            n={n}
-            open={openId === t.id}
-            flipped={flipped === t.id}
-            onToggle={() => setOpenId((cur) => (cur === t.id ? null : t.id))}
-            onFlip={() => setFlipped((cur) => (cur === t.id ? null : t.id))}
-          />
-        ))}
+        {numbered.map(({ t, n }) => {
+          const common = {
+            n,
+            open: openId === t.id,
+            flipped: flipped === t.id,
+            onToggle: () => setOpenId((cur) => (cur === t.id ? null : t.id)),
+            onFlip: () => setFlipped((cur) => (cur === t.id ? null : t.id)),
+          };
+          return mode === 'owner'
+            ? <TripPass key={t.id} mode="owner" trip={t as Trip} {...common} />
+            : <TripPass key={t.id} mode="shared" trip={t} {...common} />;
+        })}
       </div>
 
       {panel && (

@@ -87,3 +87,43 @@ $$;
 
 revoke all on function public.get_shared_trip(uuid) from public;
 grant execute on function public.get_shared_trip(uuid) to anon, authenticated;
+
+-- ---------- 전체 여행 기록 공유 링크 ----------
+-- 주인마다 링크 하나. 행이 있으면 공유 중, 지우면 공유가 꺼지고 예전 주소는 열리지 않아요.
+create table if not exists public.share_links (
+  owner_id    uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  token       uuid not null unique,
+  created_at  timestamptz not null default now()
+);
+
+grant select, insert, update, delete on public.share_links to authenticated;
+alter table public.share_links enable row level security;
+
+drop policy if exists "owner manages share link" on public.share_links;
+create policy "owner manages share link" on public.share_links
+  for all to authenticated
+  using (owner_id = (select auth.uid()))
+  with check (owner_id = (select auth.uid()));
+
+-- 공유 링크로 주인의 모든 여행을 출발일 순서로 돌려줘요. 동행자, 메모, 원본 메모, 주인 정보는 보내지 않아요.
+-- 링크가 없거나 꺼졌으면 빈 결과예요.
+create or replace function public.get_shared_log(token uuid)
+returns table (
+  id uuid,
+  start_date date,
+  end_date date,
+  airline jsonb,
+  destinations jsonb,
+  flights jsonb,
+  stops jsonb
+)
+language sql stable security definer set search_path = '' as $$
+  select t.id, t.start_date, t.end_date, t.airline, t.destinations, t.flights, t.stops
+  from public.trips t
+  join public.share_links s on s.owner_id = t.owner_id
+  where token is not null and s.token = token
+  order by t.start_date, t.created_at;
+$$;
+
+revoke all on function public.get_shared_log(uuid) from public;
+grant execute on function public.get_shared_log(uuid) to anon, authenticated;

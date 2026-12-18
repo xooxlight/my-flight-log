@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 import { setTripShare } from '@/app/trips/actions';
 import { themeVars } from '@/lib/airlines';
 import { airportCity } from '@/lib/airports';
 import { dash, destLabel, dotDate, stopDates, stopNights, tripLength } from '@/lib/format';
-import type { Flight, SharedTrip, Trip } from '@/lib/types';
+import type { Flight, PublicTrip, Trip } from '@/lib/types';
 import { EditIcon, FlipIcon, PlaneIcon, ShareIcon } from './Icons';
+import SharePanel from './SharePanel';
 
 type Props = {
   n: number;
@@ -15,7 +16,7 @@ type Props = {
   flipped: boolean;
   onToggle: () => void;
   onFlip: () => void;
-} & ({ mode: 'owner'; trip: Trip } | { mode: 'shared'; trip: SharedTrip });
+} & ({ mode: 'owner'; trip: Trip } | { mode: 'shared'; trip: PublicTrip });
 
 /** 보딩패스 카드 한 장. owner 는 고치기·공유 버튼이 있고, shared 는 보기만 해요 (동행자·메모 없음). */
 export default function TripPass(props: Props) {
@@ -104,7 +105,15 @@ export default function TripPass(props: Props) {
                 <button type="button" className="pass-btn" aria-expanded={sharing} onClick={() => setSharing((v) => !v)}><ShareIcon />공유</button>
                 <Link href={`/trips/${t.id}/edit`} className="pass-btn"><EditIcon />고치기</Link>
               </div>
-              {sharing && <SharePanel id={t.id} initialToken={props.trip.share_token ?? null} />}
+              {sharing && (
+                <SharePanel
+                  path="/s"
+                  initialToken={props.trip.share_token ?? null}
+                  change={(on) => setTripShare(t.id, on)}
+                  offText="공유 링크를 만들면 그 주소를 아는 사람이 로그인 없이 이 티켓만 볼 수 있어요. 동행자와 메모는 보이지 않고, 언제든 끌 수 있어요."
+                  onText="이 주소를 아는 사람은 로그인 없이 이 티켓만 볼 수 있어요. 동행자와 메모는 보이지 않아요."
+                />
+              )}
             </>
           ) : (
             <div className="pass-buttons one">
@@ -114,63 +123,5 @@ export default function TripPass(props: Props) {
         </div>
       )}
     </article>
-  );
-}
-
-function SharePanel({ id, initialToken }: { id: string; initialToken: string | null }) {
-  const [token, setToken] = useState(initialToken);
-  const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [pending, startTransition] = useTransition();
-  const url = token ? `${window.location.origin}/s/${token}` : '';
-
-  const change = (on: boolean) =>
-    startTransition(async () => {
-      setError(null);
-      setCopied(false);
-      const r = await setTripShare(id, on);
-      if (r.error) setError(r.error);
-      else setToken(r.token);
-    });
-
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      setError('복사하지 못했어요. 주소를 길게 눌러 복사해 주세요.');
-    }
-  };
-
-  const send = async () => {
-    try {
-      await navigator.share({ url });
-    } catch {
-      // 사용자가 공유 창을 닫은 경우예요.
-    }
-  };
-
-  return (
-    <div className="share">
-      {token ? (
-        <>
-          <p>이 주소를 아는 사람은 로그인 없이 이 티켓만 볼 수 있어요. 동행자와 메모는 보이지 않아요.</p>
-          <input className="share-url" readOnly value={url} aria-label="공유 주소" onFocus={(e) => e.currentTarget.select()} />
-          <div className="pass-buttons">
-            {typeof navigator !== 'undefined' && 'share' in navigator ? (
-              <button type="button" className="pass-btn" onClick={send}>보내기</button>
-            ) : null}
-            <button type="button" className="pass-btn" onClick={copy}>{copied ? '복사했어요' : '주소 복사'}</button>
-            <button type="button" className="pass-btn" disabled={pending} onClick={() => change(false)}>공유 끄기</button>
-          </div>
-        </>
-      ) : (
-        <>
-          <p>공유 링크를 만들면 그 주소를 아는 사람이 로그인 없이 이 티켓만 볼 수 있어요. 동행자와 메모는 보이지 않고, 언제든 끌 수 있어요.</p>
-          <button type="button" className="pass-btn" disabled={pending} onClick={() => change(true)}>{pending ? '만드는 중…' : '공유 링크 만들기'}</button>
-        </>
-      )}
-      {error && <p className="share-error" role="alert">{error}</p>}
-    </div>
   );
 }

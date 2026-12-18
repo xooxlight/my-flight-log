@@ -5,7 +5,7 @@ import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigured } from '@/lib/supabase/e
 /** 로그인 세션을 갱신하고, 로그인하지 않았으면 /login 으로 보내요. */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isPublic = pathname === '/login' || pathname === '/setup' || pathname.startsWith('/s/');
+  const isPublic = pathname === '/login' || pathname === '/setup' || pathname.startsWith('/s/') || pathname.startsWith('/share/');
 
   if (!supabaseConfigured) {
     return pathname === '/setup' ? NextResponse.next() : NextResponse.redirect(new URL('/setup', request.url));

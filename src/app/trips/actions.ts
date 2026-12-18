@@ -49,3 +49,23 @@ export async function setTripShare(id: string, on: boolean): Promise<ShareResult
   revalidatePath('/', 'layout');
   return { token: data.share_token as string | null };
 }
+
+/** 전체 여행 기록 공유 링크를 켜거나 꺼요. 켤 때마다 새 주소가 생겨요. */
+export async function setSiteShare(on: boolean): Promise<ShareResult> {
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const ownerId = claims?.claims?.sub;
+  if (!ownerId) return { token: null, error: '다시 로그인해 주세요.' };
+
+  if (!on) {
+    const { error } = await supabase.from('share_links').delete().eq('owner_id', ownerId);
+    if (error) return { token: null, error: `공유를 끄지 못했어요: ${error.message}` };
+    revalidatePath('/', 'layout');
+    return { token: null };
+  }
+  const token = crypto.randomUUID();
+  const { error } = await supabase.from('share_links').upsert({ owner_id: ownerId, token }, { onConflict: 'owner_id' });
+  if (error) return { token: null, error: `공유 링크를 만들지 못했어요: ${error.message}` };
+  revalidatePath('/', 'layout');
+  return { token };
+}
