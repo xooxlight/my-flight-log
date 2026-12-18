@@ -2,10 +2,16 @@ import Link from 'next/link';
 import { BackIcon } from '@/components/Icons';
 import { themeFor } from '@/lib/airlines';
 import { destLabel, tripDays } from '@/lib/format';
+import LoadError from '@/components/LoadError';
 import { listTrips } from '@/lib/trips';
 
 export default async function Timeline() {
-  const trips = await listTrips();
+  let trips: Awaited<ReturnType<typeof listTrips>>;
+  try {
+    trips = await listTrips();
+  } catch (e) {
+    return <LoadError message={e instanceof Error ? e.message : String(e)} />;
+  }
   const byYear = new Map<number, { code: string; days: number; name: string; month: number }[]>();
   for (const t of trips) {
     const y = Number(t.start_date.slice(0, 4));

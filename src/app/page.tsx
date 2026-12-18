@@ -3,10 +3,17 @@ import { BarsIcon, PlusIcon } from '@/components/Icons';
 import TripList from '@/components/TripList';
 import { collectPlaces } from '@/lib/format';
 import { listTrips } from '@/lib/trips';
+import LoadError from '@/components/LoadError';
 import { signOut } from './login/actions';
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ open?: string }> }) {
-  const [{ open }, trips] = await Promise.all([searchParams, listTrips()]);
+  const { open } = await searchParams;
+  let trips: Awaited<ReturnType<typeof listTrips>>;
+  try {
+    trips = await listTrips();
+  } catch (e) {
+    return <LoadError message={e instanceof Error ? e.message : String(e)} />;
+  }
 
   const years = trips.map((t) => t.start_date.slice(0, 4));
   const departures = [...new Set(trips.flatMap((t) => t.flights.filter((f) => f.direction === 'outbound').map((f) => f.from)))];
